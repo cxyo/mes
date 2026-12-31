@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>车间报工 + 停机统计 · 飞书多维表格看板 Demo（谢峰）</title>
+<style>
+:root{--blue:#3370ff;--blue-dark:#245bdb;--bg:#f5f6f7;--card:#fff;--ink:#1f2329;--muted:#646a73;--line:#e5e6eb;--soft:#eef3ff;--ok:#00b42a;--warn:#ff7d00;--red:#f53f3f;--purple:#722ed1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Microsoft YaHei","PingFang SC",sans-serif}
+.topbar{background:#fff;border-bottom:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20}
+.logo{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#3370ff,#722ed1);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.title{font-size:16px;font-weight:700}
+.subtitle{color:var(--muted);font-size:12px}
+.badge{margin-left:auto;background:#fff7e8;color:#b76e00;border:1px solid #ffd591;padding:3px 10px;border-radius:4px;font-size:12px}
+.wrap{max-width:1280px;margin:0 auto;padding:18px 20px 60px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tab{padding:9px 16px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;font-weight:600}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:14px}
+.filters label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+select,input,button{font:inherit}
+select,input[type=text],input[type=number],input[type=date],input[type=time]{border:1px solid var(--line);border-radius:5px;padding:5px 9px;background:#fff;color:var(--ink);outline:none}
+select:focus,input:focus{border-color:var(--blue)}
+.btn{border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:5px;padding:6px 13px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{background:var(--blue-dark)}
+.btn.ghost{background:#fff;color:var(--blue)}
+.btn.ghost:hover{background:var(--soft)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:13px 15px}
+.kpi .k{font-size:12px;color:var(--muted);margin-bottom:4px}
+.kpi .v{font-size:23px;font-weight:700;line-height:1.25}
+.kpi .u{font-size:12px;color:var(--muted);font-weight:400;margin-left:3px}
+.kpi .d{font-size:11px;color:var(--muted);margin-top:4px}
+.kpi.hl .v{color:var(--blue)}
+.kpi.good .v{color:var(--ok)}
+.kpi.warn .v{color:var(--warn)}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+.card h3 small{font-weight:400;color:var(--muted);font-size:12px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:6px 0 0}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:#f7f8fa;color:var(--muted);font-weight:600;position:sticky;top:0}
+tr:hover td{background:#fafbff}
+.scroll{overflow:auto;max-height:440px;border:1px solid var(--line);border-radius:6px}
+.tag{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11px;font-weight:600}
+.tag.change{background:#e8f3ff;color:#1d6fd6}
+.tag.fault{background:#ffece8;color:#d93025}
+.tag.wait{background:#fff7e6;color:#b76e00}
+.tag.quality{background:#f3e8ff;color:#772ed1}
+.tag.maint{background:#e8ffea;color:#0a8a1f}
+.tag.idle{background:#f2f3f5;color:#646a73}
+.note{background:#f0f5ff;border-left:3px solid var(--blue);color:#28477a;padding:10px 13px;border-radius:0 5px 5px 0;font-size:13px;margin:12px 0}
+.panel{display:none}
+.panel.active{display:block}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{position:relative;padding:12px 14px 12px 46px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
+.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:12px;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.steps b{color:var(--blue-dark)}
+.codebox{background:#1f2329;color:#e8edf5;border-radius:6px;padding:11px 14px;font:12px/1.7 Consolas,Monaco,monospace;white-space:pre-wrap;word-break:break-word;margin:8px 0}
+.formrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+.formrow label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;place-items:center}
+.modal.show{display:grid}
+.modal .box{background:#fff;border-radius:10px;padding:20px;width:min(720px,94vw);max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 14px}
+.modal .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.copied{color:var(--ok);font-size:12px;margin-left:8px}
+.mini{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">飞</div>
+  <div><div class="title">车间报工 + 停机统计看板</div><div class="subtitle">飞书多维表格原型 · 硅胶模压 / 精密塑胶车间 · MES 流程优化演示</div></div>
+  <div class="badge">虚构演示数据 · 非真实生产记录 · 附飞书搭建步骤</div>
+</div>
+
+<div class="wrap">
+<div class="tabs">
+  <div class="tab active" data-p="overview">① 看板总览</div>
+  <div class="tab" data-p="reports">② 报工明细</div>
+  <div class="tab" data-p="stops">③ 停机记录</div>
+  <div class="tab" data-p="defs">④ 口径定义（面试可亮）</div>
+  <div class="tab" data-p="guide">⑤ 飞书搭建指南</div>
+</div>
+
+<div class="filters">
+  <label>日期 <select id="fDate"><option value="">全部</option><option value="2026-12-31">12-31</option><option value="2026-12-30">12-30</option><option value="2026-12-29">12-29</option></select></label>
+  <label>班次 <select id="fShift"><option value="">全部</option><option>白班</option><option>夜班</option></select></label>
+  <label>机台 <select id="fMachine"><option value="">全部</option></select></label>
+  <button class="btn ghost" id="btnAddReport">＋ 新增报工</button>
+  <button class="btn ghost" id="btnAddStop">＋ 新增停机</button>
+  <span class="mini" id="filterInfo"></span>
+</div>
+
+<!-- ① 看板总览 -->
+<div class="panel active" id="p-overview">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid">
+    <div class="card">
+      <h3>时间损失 Pareto（6 类） <small>换模调机单列 + 非计划停机 5 类，锁定前两大损失源</small></h3>
+      <div id="chartPareto"></div>
+      <div class="legend"><span><i style="background:#3370ff"></i>停机时长(分钟)</span><span><i style="background:#ff7d00"></i>累计占比</span></div>
+    </div>
+    <div class="card">
+      <h3>各机台 OEE 对比 <small>定位低效机台，优先安排调机与保养</small></h3>
+      <div id="chartOee"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>班次产出与工时结构 <small>有效工时 / 换模调机 / 停机，一眼看清时间去了哪</small></h3>
+    <div id="chartShift"></div>
+  </div>
+  <div class="note"><b>这块看板对应的岗位价值：</b>把车间「今天做了多少、时间花在哪、停机为什么、哪台机在拖后腿」变成每天可查的数据，再按统一口径交给成本会计核算人工工时、换模调机、停机待机与制造费用——正是 JD 里「让车间真实情况看得见、能统计、能分析」的落地形态。</div>
+</div>
+
+<!-- ② 报工明细 -->
+<div class="panel" id="p-reports">
+  <div class="card">
+    <h3>报工明细表 <small>对应飞书「报工记录表」，换模/停机小时由「停机异常表」按工单自动汇总，两表严格一致</small></h3>
+    <div class="scroll"><table id="tblReports"></table></div>
+  </div>
+</div>
+
+<!-- ③ 停机记录 -->
+<div class="panel" id="p-stops">
+  <div class="card">
+    <h3>停机与换模调机记录 <small>对应飞书「停机异常表」，6 类时间损失决定成本归集口径（虚构演示数据）</small></h3>
+    <div class="scroll"><table id="tblStops"></table></div>
+  </div>
+</div>
+
+<!-- ④ 口径定义 -->
+<div class="panel" id="p-defs">
+  <div class="card">
+    <h3>统一数据口径 <small>面试时最能证明「懂业务、能跟成本会计对齐」的部分</small></h3>
+    <div class="scroll"><table>
+      <tr><th>指标</th><th>定义与计算公式</th><th>归集/责任口径</th></tr>
+      <tr><td><b>计划工时</b></td><td>班次排班时长（本演示白班 10.5h / 夜班 10.5h），扣除计划性放假</td><td>PMC 排班，作为分母</td></tr>
+      <tr><td><b>时间损失 6 类</b></td><td><b>换模调机（单列 1 类）</b> + <b>非计划停机 5 类</b>：设备故障 / 待料 / 品质异常 / 待机 / 计划保养</td><td><b>换模调机不计入停机工时</b>，否则成本会被混算；类别不统一，成本就永远算不清</td></tr>
+      <tr><td><b>换模调机工时</b></td><td>换模、上料调机、首件确认、参数试模耗时（由停机异常表按「换模调机」类别汇总 ÷ 60）</td><td><b>单独列示</b>，计入换模调机成本，供 SMED 换模改善</td></tr>
+      <tr><td><b>停机工时</b></td><td>仅指非计划停机 5 类之和（由停机异常表汇总 ÷ 60），<b>不含换模调机</b></td><td>按类别归集：设备→维修/设备部，待料→PMC/采购，品质→品质部，待机→生产组织，保养→设备部</td></tr>
+      <tr><td><b>有效工时（运行工时）</b></td><td>计划工时 − 换模调机工时 − 停机工时</td><td>真正用于产出的机台时间，算人效与 OEE 的基础</td></tr>
+      <tr><td><b>时间开动率</b></td><td>有效工时 ÷ 计划工时</td><td>反映停机与换模损失</td></tr>
+      <tr><td><b>性能开动率</b></td><td>(合格数 + 不良数) × 理论单件节拍 ÷ 有效工时</td><td>反映速度损失与短停；本演示按各产品标准节拍计算</td></tr>
+      <tr><td><b>良品率</b></td><td>合格数 ÷ (合格数 + 不良数)</td><td>反映质量损失，不良数单独关联物料损耗</td></tr>
+      <tr><td><b>OEE</b></td><td>时间开动率 × 性能开动率 × 良品率</td><td>机台综合效率，按日/周/月、机台/产线汇总</td></tr>
+      <tr><td><b>单位工时成本</b></td><td>(人工工时 × 人工费率 + 机台制造费用分摊 + 物料损耗) ÷ 合格数</td><td>与成本会计对齐后可支撑报价与降本决策</td></tr>
+    </table></div>
+    <button class="btn ghost" id="btnCopyDefs" style="margin-top:12px">复制口径清单（可面试前背）</button><span class="copied" id="copiedDefs"></span>
+  </div>
+</div>
+
+<!-- ⑤ 飞书搭建指南 -->
+<div class="panel" id="p-guide">
+  <div class="note"><b>怎么把 Demo 变成真系统：</b>不用买 MES 软件，先用飞书多维表格跑通最小闭环（工单 → 报工 → 停机 → 看板 → 日会），再逐步接 PDA 扫码与设备数采。这是按目标企业产品形态设定的<b>虚构演示数据</b>，用于展示口径设计与落地路径，不代表任何真实任职或生产记录。</div>
+  <ol class="steps">
+    <li><b>建 4 张多维表格</b>（工作台 → 新建多维表格）：
+      <div class="codebox">① 工单表：工单号(文本) | 产品编码 | 产品名称 | 计划数量 | 工序路线 | 计划开工 | 计划完工 | 状态(单选)
+② 报工记录表：日期 | 班次 | 工单号(关联工单表) | 工序 | 机台 | 操作员 | 合格数 | 不良数 | 计划工时 | 换模调机(h，关联汇总) | 停机(h，关联汇总) | 有效工时(公式) | 预留扫码字段
+③ 停机异常表：日期 | 班次 | 机台 | 工单号 | 开始时间 | 结束时间 | 时长(公式) | 损失类别(单选 6 类) | 原因描述 | 责任人 | 处理措施
+④ 口径配置表：产品编码 | 理论单件节拍(秒) | 标准换模时长 | 人工费率 | 制造费用分摊</div>
+      <span class="mini">导入方式：把随附 2 个 CSV 直接拖进飞书多维表格即可生成字段。</span>
+    </li>
+    <li><b>设好关键公式与单选</b>：停机时长 = (结束 − 开始) × 1440；报工表「换模调机(h)」「停机(h)」用关联汇总从停机异常表按工单自动取数；有效工时 = 计划工时 − 换模调机 − 停机。时间损失类别固定 6 项：<b>换模调机单列 1 类 + 非计划停机 5 类</b>（设备故障/待料/品质异常/待机/计划保养），<b>换模调机不混入停机，类别不统一成本就永远算不清</b>。</li>
+    <li><b>搭仪表盘</b>：新建「车间日报看板」，拖入：指标卡（合格产量、OEE、有效工时、换模调机时长、非计划停机时长、良品率）+ 时间损失 Pareto 条形图 + 机台 OEE 对比 + 报工明细表；加筛选器（日期/班次/机台）。</li>
+    <li><b>接自动化与 AI（你的强项）</b>：设置「停机超 30 分钟自动通知车间主管」；每日 18:00 自动生成日报并推送飞书群；用 AI 工作流把停机原因文本归类、汇总高频故障 top3，减少班组长手工填表。PDA 扫码报工字段已在报工表预留（工单号 / 工序 / 机台 / 操作员），后续接入扫码枪即可。</li>
+    <li><b>试运行与推广</b>：先选 1 条线 / 2 台机试跑 2 周，每天班后会核对「报工数 vs 实际入库数、停机类别 vs 现场记录」，口径稳定后再全厂铺开并培训班组长/操作工；后续再把 PDA 扫码报工、PLC/设备数据采集接进来，平滑升级到正式 MES。</li>
+  </ol>
+  <div class="card">
+    <h3>面试可讲的 30 秒方案摘要</h3>
+    <div id="pitchText">建议先用飞书多维表格做最小闭环：一张工单表、一张报工表、一张停机异常表、一张口径配置表，先把「有效工时、换模调机、停机待机」的定义统一，跑出 OEE 和停机 Pareto 看板，每天班后会核对数据。这样不用先花大钱上系统，两周就能让车间真实情况看得见；等口径稳了，再接 PDA 扫码和设备数采，逐步对接易飞 ERP 和成本核算。</div>
+    <button class="btn ghost" id="btnCopyPitch" style="margin-top:10px">一键复制方案摘要</button><span class="copied" id="copiedPitch"></span>
+  </div>
+</div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="modalTitle">新增记录</h3>
+    <div id="modalBody"></div>
+    <div class="foot"><button class="btn ghost" id="modalCancel">取消</button><button class="btn" id="modalSave">保存并重算</button></div>
+  </div>
+</div>
+
+<script>
+// 演示数据：硅胶模压/LSR 注塑车间，2026-12-29 ~ 12-31
+const stdCycle = {'液态硅胶按键 LSR-204':12.2,'固态硅胶密封圈 SM-118':9.1,'电子烟硅胶烟弹套 EP-302':7.0,'硅胶包胶支架 OM-076':15.0};
+let reports = [
+ ['2026-12-31','白班','WO-1231-01','液态硅胶按键 LSR-204','模压','LSR-01','陈建国',2400,2328,72,10.5,0.5,0.5],
+ ['2026-12-31','白班','WO-1231-02','固态硅胶密封圈 SM-118','模压','PM-01','李志强',3200,3104,96,10.5,0.5,0.6],
+ ['2026-12-31','白班','WO-1231-03','电子烟硅胶烟弹套 EP-302','注塑','LSR-02','王海涛',4200,4116,84,10.5,0.5,0.6],
+ ['2026-12-31','白班','WO-1231-04','硅胶包胶支架 OM-076','包胶','PM-03','张伟',1800,1710,90,10.5,1.2,1.0],
+ ['2026-12-31','夜班','WO-1231-05','液态硅胶按键 LSR-204','模压','LSR-01','刘明',2400,2304,96,10.5,0.0,1.25],
+ ['2026-12-31','夜班','WO-1231-06','电子烟硅胶烟弹套 EP-302','注塑','PM-02','赵磊',4200,4074,126,10.5,0.9,0.7],
+ ['2026-12-31','夜班','WO-1231-07','固态硅胶密封圈 SM-118','模压','PM-01','孙浩',3200,3072,128,10.5,0.5,1.0],
+ ['2026-12-30','白班','WO-1230-01','液态硅胶按键 LSR-204','模压','LSR-01','陈建国',2400,2340,60,10.5,0.7,0.0],
+ ['2026-12-30','白班','WO-1230-02','固态硅胶密封圈 SM-118','模压','PM-01','李志强',3200,3120,80,10.5,0.0,0.8],
+ ['2026-12-30','白班','WO-1230-03','电子烟硅胶烟弹套 EP-302','注塑','LSR-02','王海涛',4200,4140,60,10.5,0.0,0.5],
+ ['2026-12-30','白班','WO-1230-04','硅胶包胶支架 OM-076','包胶','PM-03','张伟',1800,1728,72,10.5,1.2,0.0],
+ ['2026-12-30','夜班','WO-1230-05','液态硅胶按键 LSR-204','模压','LSR-01','刘明',2400,2292,108,10.5,0.0,0.8],
+ ['2026-12-30','夜班','WO-1230-06','电子烟硅胶烟弹套 EP-302','注塑','PM-02','赵磊',4200,4080,120,10.5,0.0,0.7],
+ ['2026-12-29','白班','WO-1229-01','液态硅胶按键 LSR-204','模压','LSR-01','陈建国',2400,2328,72,10.5,0.9,0.0],
+ ['2026-12-29','白班','WO-1229-02','固态硅胶密封圈 SM-118','模压','PM-01','李志强',3200,3104,96,10.5,0.0,0.7],
+ ['2026-12-29','白班','WO-1229-03','电子烟硅胶烟弹套 EP-302','注塑','LSR-02','王海涛',4200,4116,84,10.5,0.0,0.7],
+ ['2026-12-29','夜班','WO-1229-04','硅胶包胶支架 OM-076','包胶','PM-03','张伟',1800,1692,108,10.5,1.4,0.0],
+].map(r=>({date:r[0],shift:r[1],wo:r[2],product:r[3],op:r[4],machine:r[5],worker:r[6],plan:r[7],ok:r[8],ng:r[9],planH:r[10],changeH:r[11],stopH:r[12]}));
+
+let stops = [
+ ['2026-12-31','白班','LSR-01','WO-1231-01','09:20','09:50',30,'换模调机','切换 LSR-204 模具并首件确认','陈建国','按换模 SOP，首件尺寸合格'],
+ ['2026-12-31','白班','LSR-01','WO-1231-01','13:10','13:40',30,'设备故障','温控模块报警，产品局部缺胶','陈建国','更换加热棒并复测温度曲线'],
+ ['2026-12-31','白班','PM-01','WO-1231-02','10:05','10:35',30,'换模调机','模温调整与首件确认','李志强','调模温 165→170℃'],
+ ['2026-12-31','白班','PM-01','WO-1231-02','15:00','15:36',36,'待料','胶料批次待检，机台空等','李志强','协调品质优先检验，后续设安全库存'],
+ ['2026-12-31','白班','LSR-02','WO-1231-03','08:15','08:45',30,'换模调机','换模 + 料筒清洗','王海涛','首件全检合格'],
+ ['2026-12-31','白班','LSR-02','WO-1231-03','14:20','14:56',36,'品质异常','飞边超标，停机修模','王海涛','清理分型面并复核合模力'],
+ ['2026-12-31','白班','PM-03','WO-1231-04','09:00','10:12',72,'换模调机','包胶模具更换与定位校准','张伟','校准治具，首件确认耗时偏长'],
+ ['2026-12-31','白班','PM-03','WO-1231-04','14:05','15:05',60,'设备故障','顶出机构卡滞','张伟','润滑并更换顶针弹簧'],
+ ['2026-12-31','夜班','LSR-01','WO-1231-05','20:10','20:55',45,'设备故障','液压压力波动','刘明','紧固油路接头，复测压力'],
+ ['2026-12-31','夜班','LSR-01','WO-1231-05','01:20','01:50',30,'待料','夜班胶料领用延迟','刘明','要求白班提前备料到线边'],
+ ['2026-12-31','夜班','PM-02','WO-1231-06','21:00','21:54',54,'换模调机','换模 + 参数试模','赵磊','固化参数模板，缩短试模'],
+ ['2026-12-31','夜班','PM-02','WO-1231-06','02:10','02:52',42,'待机','上下工序衔接等待','赵磊','调整班次交接与物料配送节拍'],
+ ['2026-12-31','夜班','PM-01','WO-1231-07','19:30','20:00',30,'换模调机','换模首检','孙浩','按 SOP 执行'],
+ ['2026-12-31','夜班','PM-01','WO-1231-07','23:40','00:40',60,'设备故障','锁模油缸渗油','孙浩','更换密封圈，停机偏长需列改善'],
+ ['2026-12-30','白班','LSR-01','WO-1230-01','09:10','09:52',42,'换模调机','换模与首件确认','陈建国','建立换模检查表'],
+ ['2026-12-30','白班','PM-01','WO-1230-02','14:00','14:48',48,'设备故障','模温机异常','李志强','清理水垢并复位'],
+ ['2026-12-30','白班','LSR-02','WO-1230-03','08:20','08:50',30,'计划保养','日常点检与润滑','王海涛','按保养计划执行'],
+ ['2026-12-30','白班','PM-03','WO-1230-04','10:30','11:42',72,'换模调机','包胶模定位校准','张伟','建议固化定位销标准'],
+ ['2026-12-30','夜班','LSR-01','WO-1230-05','22:15','23:03',48,'品质异常','尺寸抽检超差，调机复检','刘明','复核模具与注射压力'],
+ ['2026-12-30','夜班','PM-02','WO-1230-06','01:00','01:42',42,'待料','待包装材料','赵磊','补线边安全库存'],
+ ['2026-12-29','白班','LSR-01','WO-1229-01','08:30','09:24',54,'换模调机','换模 + 首件全检','陈建国','首次换模，耗时偏长'],
+ ['2026-12-29','白班','PM-01','WO-1229-02','13:30','14:12',42,'设备故障','真空泵异响','李志强','更换滤芯'],
+ ['2026-12-29','白班','LSR-02','WO-1229-03','15:00','15:42',42,'待机','质检待判','王海涛','优化抽检批次节奏'],
+ ['2026-12-29','夜班','PM-03','WO-1229-04','20:30','21:54',84,'换模调机','包胶模更换 + 反复调机','张伟','列入换模改善专项'],
+].map(r=>({date:r[0],shift:r[1],machine:r[2],wo:r[3],start:r[4],end:r[5],min:r[6],cat:r[7],reason:r[8],owner:r[9],action:r[10]}));
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const catClass = {'换模调机':'change','设备故障':'fault','待料':'wait','品质异常':'quality','计划保养':'maint','待机':'idle'};
+function calc(r){
+  const runH = Math.max(0, +(r.planH - r.changeH - r.stopH).toFixed(2));
+  const cyc = stdCycle[r.product] || 3.0;
+  const theo = runH*3600/cyc;
+  const perf = theo>0 ? Math.min(1,(r.ok+r.ng)/theo) : 0;
+  const qual = (r.ok+r.ng)>0 ? r.ok/(r.ok+r.ng) : 0;
+  const timeRate = r.planH>0 ? runH/r.planH : 0;
+  return {runH, oee:timeRate*perf*qual, timeRate, perf, qual};
+}
+function filtered(){
+  const d=$('fDate').value, s=$('fShift').value, m=$('fMachine').value;
+  return {
+    reports: reports.filter(r=>(!d||r.date===d)&&(!s||r.shift===s)&&(!m||r.machine===m)),
+    stops: stops.filter(r=>(!d||r.date===d)&&(!s||r.shift===s)&&(!m||r.machine===m))
+  };
+}
+function render(){
+  const {reports:rs, stops:ss}=filtered();
+  $('filterInfo').textContent = `当前筛选：${rs.length} 条报工 / ${ss.length} 条停机`;
+  const ok=rs.reduce((a,r)=>a+r.ok,0), ng=rs.reduce((a,r)=>a+r.ng,0), plan=rs.reduce((a,r)=>a+r.plan,0);
+  const planH=rs.reduce((a,r)=>a+r.planH,0), changeH=rs.reduce((a,r)=>a+r.changeH,0), stopH=rs.reduce((a,r)=>a+r.stopH,0);
+  const runH=rs.reduce((a,r)=>a+calc(r).runH,0);
+  const oee = planH>0 ? rs.reduce((a,r)=>a+calc(r).oee*r.planH,0)/planH : 0;
+  const qual = (ok+ng)>0 ? ok/(ok+ng) : 0;
+  const changeRows=ss.filter(s=>s.cat==='换模调机'), stopRows=ss.filter(s=>s.cat!=='换模调机');
+  const lossChangeH=changeRows.reduce((a,s)=>a+s.min,0)/60, lossStopH=stopRows.reduce((a,s)=>a+s.min,0)/60;
+  const kpis=[
+    ['合格产量',ok.toLocaleString(),'件',`计划 ${plan.toLocaleString()} / 达成 ${(ok/plan*100||0).toFixed(1)}%`,'hl'],
+    ['综合 OEE',(oee*100).toFixed(1),'%','时间×性能×良品（工时加权）','good'],
+    ['有效工时',runH.toFixed(1),'h',`占计划 ${(runH/planH*100||0).toFixed(1)}%`,'hl'],
+    ['换模调机',changeH.toFixed(1),'h',`异常表 ${lossChangeH.toFixed(1)}h / ${changeRows.length} 条 · 单独归集`,'warn'],
+    ['非计划停机',stopH.toFixed(1),'h',`异常表 ${lossStopH.toFixed(1)}h / ${stopRows.length} 条 · 不含换模`,'warn'],
+    ['良品率',(qual*100).toFixed(2),'%',`不良 ${ng} 件，关联物料损耗`,'good']
+  ];
+  $('kpis').innerHTML=kpis.map(k=>`<div class="kpi ${k[4]}"><div class="k">${k[0]}</div><div class="v">${k[1]}<span class="u">${k[2]}</span></div><div class="d">${k[3]}</div></div>`).join('');
+  drawPareto(ss); drawOee(rs); drawShift(rs);
+  $('tblReports').innerHTML='<tr><th>日期</th><th>班次</th><th>工单号</th><th>产品</th><th>工序</th><th>机台</th><th>操作员</th><th>计划</th><th>合格</th><th>不良</th><th>计划h</th><th>换模h</th><th>停机h</th><th>有效h</th><th>OEE</th></tr>'+
+    rs.map(r=>{const c=calc(r);return `<tr><td>${r.date}</td><td>${r.shift}</td><td>${r.wo}</td><td>${esc(r.product)}</td><td>${r.op}</td><td>${r.machine}</td><td>${r.worker}</td><td>${r.plan}</td><td>${r.ok}</td><td>${r.ng}</td><td>${r.planH}</td><td>${r.changeH}</td><td>${r.stopH}</td><td>${c.runH.toFixed(1)}</td><td><b>${(c.oee*100).toFixed(1)}%</b></td></tr>`}).join('');
+  $('tblStops').innerHTML='<tr><th>日期</th><th>班次</th><th>机台</th><th>工单号</th><th>开始</th><th>结束</th><th>时长(min)</th><th>停机类别</th><th>原因描述</th><th>责任人</th><th>处理措施</th></tr>'+
+    ss.map(s=>`<tr><td>${s.date}</td><td>${s.shift}</td><td>${s.machine}</td><td>${s.wo}</td><td>${s.start}</td><td>${s.end}</td><td><b>${s.min}</b></td><td><span class="tag ${catClass[s.cat]||'idle'}">${s.cat}</span></td><td>${esc(s.reason)}</td><td>${s.owner}</td><td>${esc(s.action)}</td></tr>`).join('');
+}
+function drawPareto(ss){
+  const map={}; ss.forEach(s=>map[s.cat]=(map[s.cat]||0)+s.min);
+  const arr=Object.entries(map).sort((a,b)=>b[1]-a[1]);
+  const total=arr.reduce((a,b)=>a+b[1],0)||1;
+  const W=620,H=230,L=95,R=45,T=16,row=30;
+  let cum=0, html=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">`;
+  arr.forEach(([k,v],i)=>{
+    cum+=v; const y=T+i*row, bw=(v/arr[0][1])*(W-L-R-60);
+    html+=`<text x="${L-8}" y="${y+16}" text-anchor="end" font-size="12" fill="#1f2329">${k}</text>`;
+    html+=`<rect x="${L}" y="${y+3}" width="${bw}" height="18" rx="3" fill="#3370ff"/>`;
+    html+=`<text x="${L+bw+6}" y="${y+16}" font-size="11" fill="#1f2329">${v} min (${(v/total*100).toFixed(0)}%)</text>`;
+    html+=`<text x="${W-6}" y="${y+16}" text-anchor="end" font-size="11" fill="#ff7d00">${(cum/total*100).toFixed(0)}%</text>`;
+  });
+  html+=`<line x1="${L}" y1="${T+arr.length*row}" x2="${W-R}" y2="${T+arr.length*row}" stroke="#e5e6eb"/></svg>`;
+  $('chartPareto').innerHTML=html || '<div class="mini">暂无停机数据</div>';
+}
+function drawOee(rs){
+  const map={}; rs.forEach(r=>{const c=calc(r); if(!map[r.machine])map[r.machine]={s:0,n:0}; map[r.machine].s+=c.oee; map[r.machine].n++;});
+  const arr=Object.entries(map).map(([k,v])=>[k,v.s/v.n*100]).sort((a,b)=>b[1]-a[1]);
+  let html='<div style="display:grid;gap:10px">';
+  arr.forEach(([k,v])=>{
+    const color=v>=75?'#00b42a':(v>=65?'#3370ff':'#ff7d00');
+    html+=`<div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><b>${k}</b><span>${v.toFixed(1)}%</span></div><div style="background:#f2f3f5;border-radius:4px;height:12px"><div style="width:${v}%;background:${color};height:12px;border-radius:4px"></div></div></div>`;
+  });
+  $('chartOee').innerHTML=html+'</div>';
+}
+function drawShift(rs){
+  const map={}; rs.forEach(r=>{if(!map[r.shift])map[r.shift]={ok:0,run:0,change:0,stop:0}; const c=calc(r);map[r.shift].ok+=r.ok;map[r.shift].run+=c.runH;map[r.shift].change+=r.changeH;map[r.shift].stop+=r.stopH;});
+  let html='<div style="display:grid;gap:12px">';
+  Object.entries(map).forEach(([k,v])=>{
+    const t=v.run+v.change+v.stop||1;
+    html+=`<div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><b>${k}</b><span>合格 ${v.ok.toLocaleString()} 件 · 有效 ${v.run.toFixed(1)}h / 换模 ${v.change.toFixed(1)}h / 停机 ${v.stop.toFixed(1)}h</span></div><div style="display:flex;height:14px;border-radius:4px;overflow:hidden;background:#f2f3f5"><div style="width:${v.run/t*100}%;background:#3370ff"></div><div style="width:${v.change/t*100}%;background:#ffd591"></div><div style="width:${v.stop/t*100}%;background:#f53f3f"></div></div></div>`;
+  });
+  $('chartShift').innerHTML=html+`<div class="legend"><span><i style="background:#3370ff"></i>有效工时</span><span><i style="background:#ffd591"></i>换模调机</span><span><i style="background:#f53f3f"></i>停机</span></div>`;
+}
+// 筛选与切换
+['fDate','fShift','fMachine'].forEach(id=>$(id).addEventListener('change',render));
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active'); $('p-'+t.dataset.p).classList.add('active');
+}));
+// 弹窗新增
+let modalType='';
+function openModal(type){
+  modalType=type;
+  $('modalTitle').textContent=type==='report'?'新增报工记录':'新增停机记录';
+  const machines=['LSR-01','LSR-02','PM-01','PM-02','PM-03'];
+  const products=Object.keys(stdCycle);
+  $('modalBody').innerHTML = type==='report' ? `
+    <div class="formrow">
+      <label>日期<input type="date" id="mDate" value="2026-12-31"></label>
+      <label>班次<select id="mShift"><option>白班</option><option>夜班</option></select></label>
+      <label>工单号<input type="text" id="mWo" value="WO-1231-08"></label>
+      <label>产品<select id="mProduct">${products.map(p=>`<option>${p}</option>`).join('')}</select></label>
+      <label>工序<input type="text" id="mOp" value="模压"></label>
+      <label>机台<select id="mMachine">${machines.map(m=>`<option>${m}</option>`).join('')}</select></label>
+      <label>操作员<input type="text" id="mWorker" value="陈建国"></label>
+      <label>计划数<input type="number" id="mPlan" value="2400"></label>
+      <label>合格数<input type="number" id="mOk" value="2330"></label>
+      <label>不良数<input type="number" id="mNg" value="70"></label>
+      <label>计划工时(h)<input type="number" step="0.1" id="mPlanH" value="10.5"></label>
+      <label>换模调机(h)<input type="number" step="0.1" id="mChangeH" value="0.8"></label>
+      <label>停机(h)<input type="number" step="0.1" id="mStopH" value="0.7"></label>
+    </div>` : `
+    <div class="formrow">
+      <label>日期<input type="date" id="mDate" value="2026-12-31"></label>
+      <label>班次<select id="mShift"><option>白班</option><option>夜班</option></select></label>
+      <label>机台<select id="mMachine">${machines.map(m=>`<option>${m}</option>`).join('')}</select></label>
+      <label>工单号<input type="text" id="mWo" value="WO-1231-01"></label>
+      <label>开始<input type="time" id="mStart" value="10:00"></label>
+      <label>结束<input type="time" id="mEnd" value="10:35"></label>
+      <label>停机类别<select id="mCat"><option>设备故障</option><option>换模调机</option><option>待料</option><option>品质异常</option><option>待机</option><option>计划保养</option></select></label>
+      <label>责任人<input type="text" id="mOwner" value="陈建国"></label>
+    </div>
+    <div class="formrow"><label style="grid-column:1/-1">原因描述<input type="text" id="mReason" value="设备异常停机排查"></label></div>
+    <div class="formrow"><label style="grid-column:1/-1">处理措施<input type="text" id="mAction" value="现场处理并复测"></label></div>`;
+  $('modal').classList.add('show');
+}
+$('btnAddReport').onclick=()=>openModal('report');
+$('btnAddStop').onclick=()=>openModal('stop');
+$('modalCancel').onclick=()=>$('modal').classList.remove('show');
+$('modalSave').onclick=()=>{
+  const v=id=>$(id).value;
+  if(modalType==='report'){
+    reports.push({date:v('mDate'),shift:v('mShift'),wo:v('mWo'),product:v('mProduct'),op:v('mOp'),machine:v('mMachine'),worker:v('mWorker'),plan:+v('mPlan'),ok:+v('mOk'),ng:+v('mNg'),planH:+v('mPlanH'),changeH:+v('mChangeH'),stopH:+v('mStopH')});
+  }else{
+    const [h1,m1]=v('mStart').split(':').map(Number),[h2,m2]=v('mEnd').split(':').map(Number);
+    let min=(h2*60+m2)-(h1*60+m1); if(min<0)min+=1440;
+    stops.push({date:v('mDate'),shift:v('mShift'),machine:v('mMachine'),wo:v('mWo'),start:v('mStart'),end:v('mEnd'),min,cat:v('mCat'),reason:v('mReason'),owner:v('mOwner'),action:v('mAction')});
+  }
+  $('modal').classList.remove('show'); render();
+};
+function copyText(text,el){
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');el.textContent='已复制';setTimeout(()=>el.textContent='',1600);}catch(e){el.textContent='复制失败';}
+  document.body.removeChild(ta);
+}
+$('btnCopyDefs').onclick=()=>copyText($('p-defs').innerText,$('copiedDefs'));
+$('btnCopyPitch').onclick=()=>copyText($('pitchText').innerText,$('copiedPitch'));
+// 初始化机台下拉
+[...new Set(reports.map(r=>r.machine))].sort().forEach(m=>{const o=document.createElement('option');o.textContent=m;$('fMachine').appendChild(o);});
+render();
+</script>
+</body>
+</html>
